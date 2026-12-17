@@ -1,0 +1,93 @@
+import html, hashlib, json, datetime, math
+import pandas as pd, streamlit as st
+import brain as B
+
+st.set_page_config(page_title="PulseHome", page_icon="💊", layout="wide")
+B.init_db()
+E = html.escape
+
+# ----------------------------------------------------------------- design system
+NAVY, BLUE, PINK, BG = "#0B1F3A", "#1E5EFF", "#E8457C", "#EEF5FF"
+COL = {"green": "#12B76A", "amber": "#F79009", "red": "#D92D20", "review": "#F79009", "question": BLUE,
+       "pending": "#98A2B3", None: "#98A2B3"}
+TXT = {"red": "🔴 Urgent", "amber": "🟡 Watch", "green": "🟢 Recorded", "review": "🟡 Needs review",
+       "question": "💬 Question", "pending": "⏳ Pending", None: "⚪ No reports"}
+ICON = {"morning": "☀️ Morning", "afternoon": "🌤️ Afternoon", "evening": "🌇 Evening", "night": "🌙 Night"}
+STATUS = {"taken": ("✅ Taken", "#12B76A"), "due": ("⏰ Due now", "#F79009"),
+          "unconfirmed": ("⚠️ Not confirmed", "#D92D20"), "upcoming": ("🕒 Later today", "#667085")}
+
+st.markdown(f"""<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+html,body,.stApp,[class*="css"]{{font-family:'Inter',system-ui,sans-serif}}
+.stApp{{background:{BG};color:{NAVY}}}
+[data-testid="stHeader"]{{background:transparent}}
+.block-container{{max-width:1240px;padding-top:1.2rem}}
+[data-testid="stSidebar"]{{background:#fff;border-right:1px solid #DCE6F5}}
+h1,h2,h3,h4{{color:{NAVY} !important;font-weight:800 !important;letter-spacing:-.02em}}
+p,li,label,span,div{{color:{NAVY}}}
+.stButton>button,.stFormSubmitButton>button{{background:{BLUE};color:#fff !important;border:0;border-radius:12px;
+  font-weight:700;font-size:17px;padding:10px 20px;min-height:48px;box-shadow:0 4px 12px rgba(30,94,255,.18)}}
+.stButton>button p,.stFormSubmitButton>button p{{color:#fff !important}}
+button[kind="primary"],button[kind="primaryFormSubmit"]{{background:{PINK} !important;box-shadow:0 6px 16px rgba(232,69,124,.28) !important}}
+.stButton>button:hover,.stFormSubmitButton>button:hover{{filter:brightness(1.06)}}
+.stButton>button:focus-visible,.stFormSubmitButton>button:focus-visible{{outline:3px solid #FFB020;outline-offset:2px}}
+[data-baseweb="input"],[data-baseweb="textarea"],[data-baseweb="select"]>div{{background:#fff !important;border-radius:12px !important;
+  border:1.5px solid #C9D8F0 !important}}
+input,textarea{{font-size:18px !important;color:{NAVY} !important}}
+[data-testid="stExpander"] details{{background:#fff;border:1px solid #DCE6F5;border-radius:16px}}
+[data-testid="stForm"]{{background:#fff;border:1px solid #DCE6F5;border-radius:18px;padding:18px}}
+[data-testid="stMetric"]{{background:#fff;border:1px solid #DCE6F5;border-radius:16px;padding:14px 16px}}
+[data-baseweb="tab"]{{font-size:17px;font-weight:700}}
+.card{{background:#fff;border:1px solid #DCE6F5;border-radius:18px;padding:16px 20px;margin:10px 0;box-shadow:0 2px 10px rgba(11,31,58,.04)}}
+.med{{border-left:8px solid}}
+.big{{font-size:22px;font-weight:800}} .huge{{font-size:34px;font-weight:800;letter-spacing:-.02em}}
+.muted{{color:#5B6B82 !important;font-size:16px}}
+.pill{{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:700;font-size:15px;color:#fff !important}}
+.chip{{display:inline-block;padding:4px 12px;border-radius:999px;background:#E6EEFF;color:{BLUE} !important;font-weight:600;font-size:14px;margin:2px 4px 2px 0}}
+.banner{{display:inline-block;background:#FFF4E5;color:#9A5B00 !important;border:1px solid #FFD8A8;border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}}
+.sos{{background:#FEF3F2;border:1.5px solid #FDA29B;border-radius:16px;padding:12px 16px;font-size:17px}}
+.code{{font-size:44px;font-weight:800;color:{BLUE} !important;letter-spacing:4px}}
+.topbar{{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px}}
+.brand{{font-size:26px;font-weight:800;color:{NAVY} !important}} .brand b{{color:{BLUE} !important}}
+table{{width:100%;border-collapse:collapse}} td,th{{padding:8px 6px;border-bottom:1px solid #E7EEF8;text-align:left;vertical-align:top;font-size:16px}}
+th{{color:#5B6B82 !important;font-weight:700}}
+/* landing */
+.hero{{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center;padding:28px 8px 10px}}
+.eyebrow{{display:inline-block;background:#E6EEFF;color:{BLUE} !important;font-weight:700;border-radius:999px;padding:6px 14px;font-size:14px}}
+.h1{{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.03em;margin:16px 0}} .h1 .hl{{color:{BLUE} !important}}
+.lead{{font-size:20px;color:#33445C !important;line-height:1.5}}
+.device{{background:#fff;border-radius:28px;box-shadow:0 24px 60px rgba(11,31,58,.16);padding:18px;border:1px solid #DCE6F5;position:relative}}
+.device .row{{display:flex;justify-content:space-between;align-items:center;border:1px solid #E7EEF8;border-radius:14px;padding:10px 12px;margin:8px 0}}
+.flag{{background:#FFF1F5;border:1.5px solid #F7B6CB;border-radius:14px;padding:10px 12px;margin-top:10px}}
+.float{{position:absolute;right:-14px;bottom:-22px;background:{NAVY};color:#fff !important;border-radius:16px;padding:10px 14px;font-size:14px;box-shadow:0 12px 30px rgba(11,31,58,.25)}}
+.float *{{color:#fff !important}}
+.wave{{display:block;width:100%;height:70px;margin-top:20px}}
+.band{{background:#fff;border-radius:28px;padding:26px;margin-top:-6px}}
+.grid3{{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}}
+.step{{background:{BG};border-radius:18px;padding:18px}} .num{{display:inline-flex;width:34px;height:34px;border-radius:50%;background:{BLUE};color:#fff !important;align-items:center;justify-content:center;font-weight:800}}
+.stat{{font-size:34px;font-weight:800;color:{BLUE} !important}}
+@media (max-width:900px){{.hero{{grid-template-columns:1fr}} .h1{{font-size:38px}} .grid3{{grid-template-columns:1fr}} .float{{position:static;margin-top:10px}}}}
+@media print{{.stApp{{background:#fff !important}} [data-testid="stSidebar"]{{display:none}}}}
+</style>""", unsafe_allow_html=True)
+
+def show(h):
+    st.markdown(h, unsafe_allow_html=True)
+
+def sos():
+    show(f"<div class='sos'>🚑 <b>{E(B.EMERGENCY)}</b></div>")
+
+def topbar(subtitle=""):
+    show(f"<div class='topbar'><div class='brand'>💊 Pulse<b>Home</b> <span class='muted' style='font-size:15px;font-weight:600'>{E(subtitle)}</span></div>"
+         f"<span class='banner'>⚠️ {B.BANNER}</span></div>")
+
+def rx_card(rx, doctor_view=False, key=""):
+    rows = ""
+    for m in B.rx_meds(rx["id"]):
+        marks = " ".join(ICON[s].split()[0] if s in m["slots"] else "·" for s in B.SLOTS)
+        stock = B.stock_estimate(m) if rx["active"] else None
+        stock_t = f"<br><span class='muted'>est. {stock[1]} day(s) of stock</span>" if stock else ""
+        rows += (f"<tr><td><span style='color:{m['colour']}'>●</span> <b>{E(m['name'])}</b><br>"
+                 f"<span class='muted'>{E(m['ingredients'] or 'ingredient not given')} · for {E(m['purpose'] or '?')}</span></td>"
+                 f"<td>{E(m['dose'])}</td><td style='font-size:20px'>{marks}</td><td>{E(m['food'] or '')}</td>"
+                 f"<td>{m['days']} days<br><span class='muted'>{m['start_date']} → {B.end_date(m)}</span>{stock_t}</td></tr>")
+    state = "<span class='pill' style='background:#12B76A'>Active</span>" if rx["active"] else \

@@ -1,6 +1,8 @@
 import html, hashlib, json, datetime, math
 import pandas as pd, streamlit as st
+import streamlit.components.v1 as components
 import brain as B
+from hero import HERO_HTML
 
 st.set_page_config(page_title="PulseHome", page_icon="💊", layout="wide")
 B.init_db()
@@ -66,6 +68,40 @@ th{{color:#5B6B82 !important;font-weight:700}}
 .grid3{{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}}
 .step{{background:{BG};border-radius:18px;padding:18px}} .num{{display:inline-flex;width:34px;height:34px;border-radius:50%;background:{BLUE};color:#fff !important;align-items:center;justify-content:center;font-weight:800}}
 .stat{{font-size:34px;font-weight:800;color:{BLUE} !important}}
+/* patient */
+.phero{{display:grid;grid-template-columns:1.3fr auto 1.1fr;gap:22px;align-items:center;background:linear-gradient(120deg,#fff 0%,#E8F0FF 100%);
+  border:1px solid #DCE6F5;border-radius:26px;padding:22px 26px;margin:6px 0 12px}}
+.pgreet .sub{{margin-top:8px;font-size:16px}}
+.pnext{{background:{NAVY};border-radius:20px;padding:16px 18px}} .pnext *{{color:#fff !important}}
+.pnext .nlabel{{font-size:12px;font-weight:800;letter-spacing:.08em;color:#9CC0FF !important}}
+.pnext .nname{{font-size:26px;font-weight:800;margin:4px 0}} .pnext .nname span{{font-size:18px;color:#9CC0FF !important}}
+.pnext .nmeta{{font-size:15px;opacity:.9}}
+.docrow{{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 8px}}
+.drlabel{{font-weight:800;color:#5B6B82 !important;font-size:14px;letter-spacing:.04em;text-transform:uppercase}}
+.dchip{{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #DCE6F5;border-radius:999px;padding:6px 16px 6px 6px}}
+.av{{display:inline-flex;width:38px;height:38px;border-radius:50%;background:{BLUE};color:#fff !important;align-items:center;justify-content:center;font-weight:800}}
+.joined{{color:{BLUE} !important;font-weight:800}}
+.strip{{background:#fff;border:1px solid #DCE6F5;border-radius:20px;margin:8px 0 14px;padding:0 40px}}
+.strip .inner{{position:relative;height:120px}}
+.strip .line{{position:absolute;left:0;right:0;top:76px;height:6px;border-radius:6px;background:#E3ECFA}}
+.strip .fill{{position:absolute;left:0;top:76px;height:6px;border-radius:6px;background:linear-gradient(90deg,#9CC0FF,{BLUE})}}
+.strip .tk{{position:absolute;top:88px;transform:translateX(-50%);font-size:13px;text-align:center;white-space:nowrap}}
+.strip .tk b{{display:block;color:#5B6B82 !important;font-size:12px}}
+.strip .mk{{position:absolute;transform:translate(-50%,58px)}}
+.strip .mk span{{display:inline-block;color:#fff !important;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;box-shadow:0 4px 10px rgba(11,31,58,.15)}}
+.strip .now{{position:absolute;top:14px;height:72px;width:2px;background:{PINK}}}
+.strip .now span{{position:absolute;top:-2px;left:6px;font-size:12px;font-weight:800;color:{PINK} !important;white-space:nowrap}}
+.slothead{{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;margin:16px 0 2px}}
+.slotico{{font-size:24px}} .slottime{{font-size:14px;color:#5B6B82 !important;background:#E6EEFF;border-radius:999px;padding:2px 10px}}
+.capsule{{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #DCE6F5;border-radius:999px;padding:10px 16px 10px 10px;margin:6px 0;
+  box-shadow:0 2px 10px rgba(11,31,58,.04)}}
+.capsule.done{{background:#F3FBF6;border-color:#B7E6CB}}
+.pillico{{width:46px;height:46px;border-radius:50%;background:#EEF3FB;display:flex;align-items:center;justify-content:center;flex:none}}
+.pillico i{{display:block;width:26px;height:12px;border-radius:999px;background:linear-gradient(90deg,var(--c) 50%,#fff 50%);border:2px solid var(--c);transform:rotate(-35deg)}}
+.cbody{{flex:1;min-width:0}} .cname{{font-size:20px;font-weight:800;white-space:nowrap}} .cdose{{font-size:16px;color:#5B6B82 !important;font-weight:600}}
+.cmeta{{font-size:14px;color:#5B6B82 !important}} .cmeta .doc{{color:{BLUE} !important;font-weight:700}}
+.cstat{{border:1.5px solid;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px;white-space:nowrap;background:#fff}}
+@media (max-width:900px){{.phero{{grid-template-columns:1fr}} .strip{{display:none}}}}
 @media (max-width:900px){{.hero{{grid-template-columns:1fr}} .h1{{font-size:38px}} .grid3{{grid-template-columns:1fr}} .float{{position:static;margin-top:10px}}}}
 @media print{{.stApp{{background:#fff !important}} [data-testid="stSidebar"]{{display:none}}}}
 </style>""", unsafe_allow_html=True)
@@ -109,19 +145,36 @@ def schedule(p, who, key, can_record=True):
     for slot in B.SLOTS:
         if not sch[slot]:
             continue
-        show(f"<h3 style='margin:14px 0 0'>{ICON[slot]} <span class='muted'>({B.SLOT_TIME[slot]})</span></h3>")
+        show(f"<div class='slothead'><span class='slotico'>{ICON[slot].split()[0]}</span>{ICON[slot].split()[1]}"
+             f"<span class='slottime'>{B.SLOT_TIME[slot]}</span></div>")
         for m, stt, rec in sch[slot]:
             label, bc = STATUS[stt]
-            who_t = f" · recorded by {E(rec['by_whom'])} at {rec['ts'][11:16]}" if rec else ""
-            a, b = st.columns([4, 1.4])
-            a.markdown(f"<div class='card med' style='border-left-color:{m['colour']}'><span class='big'>{E(m['name'])}</span> "
-                       f"&nbsp;<span class='pill' style='background:{bc}'>{label}</span><br>"
-                       f"<b>{E(m['dose'])}</b> · {E(m['food'] or '')} · <span class='chip'>{E(m['doctor'])}</span>"
-                       f"<span class='muted'>for {E(m['purpose'] or '')}{who_t}</span></div>", unsafe_allow_html=True)
+            who_t = f"recorded by {E(rec['by_whom'])} at {rec['ts'][11:16]}" if rec else f"for {E(m['purpose'] or '')}"
+            a, b = st.columns([4, 1.3])
+            a.markdown(f"<div class='capsule {'done' if stt == 'taken' else ''}'><div class='pillico' style='--c:{m['colour']}'><i></i></div>"
+                       f"<div class='cbody'><div class='cname'>{E(m['name'])} <span class='cdose'>{E(m['dose'])}</span></div>"
+                       f"<div class='cmeta'>{E(m['food'] or '')} · <span class='doc'>{E(m['doctor'])}</span> · {who_t}</div></div>"
+                       f"<span class='cstat' style='color:{bc} !important;border-color:{bc}'>{label}</span></div>", unsafe_allow_html=True)
             if stt != "taken" and can_record and b.button("Mark taken", key=f"{key}_{m['id']}_{slot}", use_container_width=True):
                 if not B.mark_taken(m["id"], slot, who):
                     st.info("Already recorded.")
                 st.rerun()
+
+def day_strip(p):
+    """Real data: today's doses placed on a 6:00-23:00 line with a 'now' marker."""
+    sch = B.today_schedule(p["id"])
+    def x(hhmm):
+        h, mi = map(int, hhmm.split(":")); return max(0, min(100, (h + mi / 60 - 6) / 17 * 100))
+    marks = ""
+    for slot in B.SLOTS:
+        for i, (m, stt, rec) in enumerate(sch[slot]):
+            col = {"taken": "#12B76A", "due": "#F79009", "unconfirmed": "#D92D20", "upcoming": "#1E5EFF"}[stt]
+            marks += (f"<div class='mk' style='left:{x(B.SLOT_TIME[slot])}%;top:{-6 - i * 30}px'>"
+                      f"<span style='background:{col}'>{E(m['name'])}</span></div>")
+    ticks = "".join(f"<div class='tk' style='left:{x(B.SLOT_TIME[s])}%'>{ICON[s].split()[0]}<b>{B.SLOT_TIME[s]}</b></div>" for s in B.SLOTS)
+    nowx = x(B.now().strftime("%H:%M"))
+    show(f"<div class='strip'><div class='inner'><div class='line'></div><div class='fill' style='width:{nowx}%'></div>{ticks}{marks}"
+         f"<div class='now' style='left:{nowx}%'><span>Now {B.now():%H:%M}</span></div></div></div>")
 
 def code_login(label, key):
     code = st.text_input(label, key=key, placeholder="PH-1234")
@@ -196,43 +249,68 @@ st.sidebar.caption("Prototype: patient code as login, synthetic data only. A rea
 # ======================================================================= HOME (landing)
 if role == "🏠 Home":
     topbar()
-    left, right = st.columns([1.05, 0.95], gap="large")
+    show("""<style>
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.in1{animation:fadeUp .8s cubic-bezier(.2,.8,.2,1) both}.in2{animation:fadeUp .8s .15s cubic-bezier(.2,.8,.2,1) both}
+.in3{animation:fadeUp .8s .3s cubic-bezier(.2,.8,.2,1) both}
+.hl2{background:linear-gradient(90deg,#1E5EFF,#4C8DFF);-webkit-background-clip:text;background-clip:text;color:transparent !important}
+.story{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:start;background:#fff;border-radius:32px;padding:40px;margin-top:-4px}
+.story h2{font-size:40px;line-height:1.1;margin:0}
+.tl{position:relative;padding-left:44px}
+.tl:before{content:"";position:absolute;left:16px;top:6px;bottom:6px;width:3px;border-radius:3px;
+  background:linear-gradient(#1E5EFF,#E8457C);transform-origin:top;animation:grow 1.4s ease-out both}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.tl .it{position:relative;margin:0 0 26px}
+.tl .it:before{content:"";position:absolute;left:-37px;top:4px;width:14px;height:14px;border-radius:50%;background:#fff;
+  border:3px solid #1E5EFF;box-shadow:0 0 0 0 rgba(30,94,255,.4);animation:node 2.4s ease-out infinite}
+.tl .it:nth-child(2):before{animation-delay:.6s}.tl .it:nth-child(3):before{animation-delay:1.2s}.tl .it:nth-child(4):before{animation-delay:1.8s;border-color:#E8457C}
+@keyframes node{0%{box-shadow:0 0 0 0 rgba(30,94,255,.45)}80%,100%{box-shadow:0 0 0 12px rgba(30,94,255,0)}}
+.tl h4{margin:0 0 4px;font-size:20px}
+.figs{display:flex;flex-wrap:wrap;gap:0;margin-top:26px;border-top:1px solid #DCE6F5}
+.fig{flex:1 1 220px;padding:22px 22px 6px 0}
+.fig .n{font-size:56px;font-weight:800;letter-spacing:-.03em;color:#1E5EFF !important;line-height:1}
+.fig .n small{font-size:20px;color:#5B6B82 !important;font-weight:700}
+@supports (animation-timeline: view()){
+  .reveal{animation:fadeUp linear both;animation-timeline:view();animation-range:entry 0% entry 45%}}
+@media (max-width:900px){.story{grid-template-columns:1fr;padding:24px}.story h2{font-size:30px}}
+@media (prefers-reduced-motion: reduce){.in1,.in2,.in3,.reveal,.tl:before,.tl .it:before{animation:none !important}}
+</style>""")
+    left, right = st.columns([1, 1.05], gap="large")
     with left:
-        show("<div style='padding-top:22px'><span class='eyebrow'>Cross-doctor medicine record · BharatGen Param 2</span>"
-             "<div class='h1'>Many doctors.<br><span class='hl'>One medicine list.</span><br>Ask in your language.</div>"
-             "<p class='lead'>Older adults in India often see several doctors who never see each other's prescriptions. "
-             "PulseHome keeps one record across all of them, flags possible overlaps for the doctor to review - even when "
-             "written in different words or languages - and lets patients find their doctor's exact instruction by asking "
-             "in Hindi, Marathi, Hinglish or English.</p></div>")
+        show("<div style='padding-top:26px'><span class='eyebrow in1'>Many doctors. One medicine list. Ask in your language.</span>"
+             "<div class='h1 in2'>Many doctors.<br><span class='hl2'>One connected medication record.</span></div>"
+             "<p class='lead in3'>Bring prescriptions from different doctors together in one patient-controlled view. "
+             "Understand potential overlaps and find your doctor's instructions in your language.</p></div>")
         a, b = st.columns(2)
         a.button("Open the patient app", type="primary", on_click=go, args=("👴 Patient",), use_container_width=True)
         b.button("I'm a doctor", on_click=go, args=("🩺 Doctor",), use_container_width=True)
-        show("<div class='muted' style='margin-top:6px'>Nothing is generated: every answer is a line a doctor wrote.</div>")
+        show("<div class='muted in3' style='margin-top:8px'>Powered only by BharatGen Param 2 Embedding · nothing is generated - "
+             "every answer is a line a doctor wrote.</div>")
     with right:
-        show(f"""<div class='device'><div class='muted' style='font-weight:700'>PREVIEW · fictional patient</div>
-<div class='big' style='margin:4px 0 2px'>Kamla, 72 <span class='chip'>3 doctors</span></div>
-<div class='row'><div><b>Demo A</b> 5 mg · after breakfast<br><span class='muted'>for high blood pressure</span></div><span class='chip'>Dr. Rao</span></div>
-<div class='row'><div><b>Demo B</b> 500 mg · after food<br><span class='muted'>for blood sugar</span></div><span class='chip'>Dr. Shah</span></div>
-<div class='row'><div><b>Demo D</b> 1 tab · night<br><span class='muted'>for joint pain</span></div><span class='chip'>Dr. Iyer</span></div>
-<div class='flag'><b>⚠️ Similar purpose - please review</b><br>
-<span class='muted'>Draft “Demo C for उच्च रक्तचाप” (Dr. Shah) vs “Demo A for high blood pressure” (Dr. Rao) · Param 2 cosine above 0.86 · doctor decides</span></div>
-<div class='float'>🔎 “BP wali goli khane se pehle ya baad?”<br><b>→ “Take Demo A 5 mg in the morning, after breakfast”</b> · Dr. Rao</div></div>""")
-    show(f"""<svg class='wave' viewBox='0 0 1200 70' preserveAspectRatio='none' aria-hidden='true'>
+        components.html(HERO_HTML, height=470)
+    show("""<svg class='wave' viewBox='0 0 1200 70' preserveAspectRatio='none' aria-hidden='true'>
 <path d='M0,40 C300,90 900,-10 1200,40 L1200,70 L0,70 Z' fill='#ffffff'/></svg>
-<div class='band'><h2 style='margin-top:0'>How it works</h2><div class='grid3'>
-<div class='step'><span class='num'>1</span><h4>Every doctor writes into one list</h4><p class='muted'>Structured prescriptions with explicit active ingredients, purpose, dose times and the doctor's own warning lines.</p></div>
-<div class='step'><span class='num'>2</span><h4>Review overlaps before issuing</h4><p class='muted'>A plain shared-ingredient rule plus Param 2 similarity of purposes across wording and languages. Each flag needs a recorded decision.</p></div>
-<div class='step'><span class='num'>3</span><h4>Patients ask in their language</h4><p class='muted'>Questions and symptom reports are matched to the doctor's exact lines - never generated. Family sees only what the patient allows.</p></div>
-</div>
-<h2>Measured with the real model</h2><p class='muted'>Team-written test sets in English, Hindi, Marathi and Hinglish · thresholds tuned on the same sets · not clinical validation.</p>
-<div class='grid3'>
-<div class='step'><div class='stat'>15/15</div><b>same-condition pairs flagged</b><p class='muted'>e.g. “hypertension” vs “रक्तदाब” 0.948 · keyword matching: 2/15 · 1 false flag in 12 unrelated pairs</p></div>
-<div class='step'><div class='stat'>13/15</div><b>questions → right line (top-1)</b><p class='muted'>keyword matching: 7/15 · with safety gates the app answered 11, clarified 3, wrong 1</p></div>
-<div class='step'><div class='stat'>11/11</div><b>danger reports matched to a 🔴 line</b><p class='muted'>0 false alarms on “I'm fine” · keyword matching caught 27% · <b>failure:</b> only 1 of 3 unsupported questions refused</p></div>
+<div class='story reveal'><div><span class='eyebrow'>How it works</span>
+<h2 style='margin-top:14px'>Every doctor writes into <span class='hl2'>one list</span>.<br>Overlaps are reviewed before they reach the patient.</h2>
+<p class='lead' style='margin-top:14px'>Older adults in India often see several doctors who never see each other's prescriptions. PulseHome is the shared record between them.</p></div>
+<div class='tl'>
+<div class='it'><h4>1 · Doctors issue structured prescriptions</h4><p class='muted'>Active ingredients, purpose, dose times, food rule and the doctor's own warning lines.</p></div>
+<div class='it'><h4>2 · Review overlaps across doctors</h4><p class='muted'>A plain shared-ingredient rule plus Param 2 similarity of purposes - “high blood pressure” ≈ “उच्च रक्तचाप”. Each flag needs a recorded decision.</p></div>
+<div class='it'><h4>3 · Patients ask in their language</h4><p class='muted'>“BP wali goli khane se pehle ya baad?” returns the doctor's exact line - never generated text.</p></div>
+<div class='it'><h4>4 · Family sees only what the patient allows</h4><p class='muted'>Doses taken, 7-day recorded adherence and alerts - sharing starts off.</p></div>
+</div></div>
+<div class='reveal' style='padding:34px 8px 0'><span class='eyebrow'>Measured with the real model</span>
+<p class='muted' style='margin-top:10px'>Team-written test sets in English, Hindi, Marathi and Hinglish · thresholds tuned on the same sets · not clinical validation.</p>
+<div class='figs'>
+<div class='fig'><div class='n'>15<small>/15</small></div><b>same-condition pairs flagged</b><p class='muted'>keyword matching 2/15 · 1 false flag in 12 unrelated pairs</p></div>
+<div class='fig'><div class='n'>13<small>/15</small></div><b>questions → right doctor line</b><p class='muted'>keyword matching 7/15 · with safety gates: 11 answered, 3 clarified, 1 wrong</p></div>
+<div class='fig'><div class='n'>11<small>/11</small></div><b>danger reports matched to a 🔴 line</b><p class='muted'>0 false alarms on “I'm fine” · keyword 27%</p></div>
+<div class='fig'><div class='n'>1<small>/3</small></div><b>unsupported questions refused</b><p class='muted'>an honest failure we are still fixing</p></div>
 </div></div>""")
     s = B.STATS
-    show(f"<div class='card' style='margin-top:16px'>🔌 <b>BharatGen Param 2 Embedding</b> is the only AI model in PulseHome. "
-         f"This server: {s['calls']} calls · {s['texts']} texts · {s['errors']} errors since start.</div>")
+    show(f"<div class='card reveal' style='margin-top:18px'>🔌 <b>BharatGen Param 2 Embedding</b> is the only AI model in PulseHome. "
+         f"This server: {s['calls']} calls · {s['texts']} texts · {s['errors']} errors since start. "
+         f"<span class='muted'>The heartbeat line is a brand motif - PulseHome does not monitor heartbeats.</span></div>")
 
 # ======================================================================= PATIENT
 elif role == "👴 Patient":
@@ -243,20 +321,45 @@ elif role == "👴 Patient":
         rxs = B.active_rxs(p["id"])
         nd = B.next_due(p["id"])
         pct, tk, tot = B.adherence(p["id"], 7)
-        nd_t = f"Next: <b>{E(nd[1]['name'])} {E(nd[1]['dose'])}</b> · {ICON[nd[0]]} {B.SLOT_TIME[nd[0]]}" if nd else "No more doses today"
-        show(f"<div class='card' style='background:linear-gradient(135deg,#fff,#E6EEFF)'><div class='huge'>🙏 Namaste {E(p['name'])}</div>"
-             f"<div class='muted'>{B.now():%A, %d %B %Y · %H:%M} IST</div><div style='margin-top:8px'>"
-             f"<span class='chip'>{len(B.active_meds(p['id']))} medicines</span><span class='chip'>{len(rxs)} doctor(s)</span>"
-             f"<span class='chip'>Last 7 days: {str(pct) + '%' if pct is not None else 'no doses due'}</span></div>"
-             f"<p style='margin:8px 0 0'>{nd_t}</p></div>")
+        sch = B.today_schedule(p["id"])
+        items = [s for v in sch.values() for s in v]
+        done = sum(1 for _, s, _ in items if s == "taken"); total = len(items)
+        frac = done / total if total else 0
+        ring = (f"<svg viewBox='0 0 120 120' width='120' height='120'><circle cx='60' cy='60' r='50' fill='none' stroke='#E3ECFA' stroke-width='12'/>"
+                f"<circle cx='60' cy='60' r='50' fill='none' stroke='#12B76A' stroke-width='12' stroke-linecap='round' "
+                f"stroke-dasharray='{314 * frac:.0f} 314' transform='rotate(-90 60 60)'/>"
+                f"<text x='60' y='58' text-anchor='middle' font-size='26' font-weight='800' fill='#0B1F3A'>{done}/{total}</text>"
+                f"<text x='60' y='78' text-anchor='middle' font-size='11' fill='#5B6B82'>doses today</text></svg>")
+        if nd:
+            due = datetime.datetime.fromisoformat(f"{B.today()}T{B.SLOT_TIME[nd[0]]}")
+            mins = int((due - B.now()).total_seconds() // 60)
+            when = "now" if mins <= 0 else (f"in {mins // 60} h {mins % 60} min" if mins >= 60 else f"in {mins} min")
+            nd_html = (f"<div class='nlabel'>NEXT DOSE · {when}</div><div class='nname'>{E(nd[1]['name'])} <span>{E(nd[1]['dose'])}</span></div>"
+                       f"<div class='nmeta'>{ICON[nd[0]]} {B.SLOT_TIME[nd[0]]} · {E(nd[1]['food'] or '')} · {E(nd[1]['doctor'])}</div>")
+        else:
+            nd_html = "<div class='nlabel'>NEXT DOSE</div><div class='nname'>All done for today</div>"
+        docs = {}
+        for m in B.active_meds(p["id"]):
+            docs.setdefault(m["doctor"], []).append(m["name"])
+        def initials(d):
+            w = [x for x in d.replace("Dr.", "").replace("Dr ", "").split() if x]
+            return ("".join(x[0] for x in w)[:2] or "D").upper()
+        dchips = "".join(f"<div class='dchip'><span class='av'>{E(initials(d))}</span>"
+                         f"<div><b>{E(d)}</b><br><span class='muted'>{E(', '.join(ms))}</span></div></div>" for d, ms in docs.items())
+        show(f"""<div class='phero'><div class='pgreet'><div class='huge'>🙏 Namaste {E(p['name'].title())}</div>
+<div class='muted'>{B.now():%A, %d %B · %H:%M} IST</div>
+<div class='sub'>Last 7 days: <b>{str(pct) + '%' if pct is not None else 'no doses due yet'}</b> of due doses marked taken</div></div>
+<div class='pring'>{ring}</div><div class='pnext'>{nd_html}</div></div>
+<div class='docrow'><span class='drlabel'>Your doctors</span>{dchips}<span class='joined'>→ one medicine list</span></div>""")
+        day_strip(p)
         revs = B.reviews(p["id"])
         if revs:
             show(f"<div class='card' style='border-left:6px solid {PINK}'>🛡️ Your doctors reviewed <b>{len(revs)}</b> possible overlap(s) between "
                  f"prescriptions - latest: {E(revs[0]['new_med'])} vs {E(revs[0]['old_med'])} ({E(revs[0]['doctor'])}). "
                  f"<span class='muted'>Ask your doctor if you have questions.</span></div>")
-        L, R = st.columns([1.15, 1], gap="large")
+        L, R = st.columns([1.4, 1], gap="large")
         with L:
-            st.header("Today's medicines")
+            show("<h2 style='margin-bottom:0'>Today</h2>")
             schedule(p, "patient", "p")
             for m in B.active_meds(p["id"]):
                 est = B.stock_estimate(m)
