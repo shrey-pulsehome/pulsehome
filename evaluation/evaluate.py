@@ -2,6 +2,7 @@
 Tests the 3 Param 2 features against a simple no-AI keyword baseline, in English, Hindi, Marathi and Hinglish.
 Writes evaluation/eval_results.md. Uses its own database (eval.db), never the app's data."""
 import os, re, numpy as np
+import sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 import brain as B
 
 B.DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "eval.db")
@@ -144,8 +145,8 @@ out += ["\n## 3. How do you feel (danger signs)",
         f"- Exact colour: {exact:.0%} · Safe (same or more cautious than expected): {safe:.0%}\n",
         "| Language | Message | Expected | Param 2 | Matched line | Score |", "|---|---|---|---|---|---|"]
 out += [f"| {l} | {t} | {e} | {g} | {m} | {s:.3f} |" for t, e, g, l, m, s in res]
-os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "evaluation"), exist_ok=True)
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "evaluation", "eval_results.md"), "w").write("\n".join(out) + "\n")
+pass
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "eval_results.md"), "w").write("\n".join(out) + "\n")
 print("\n".join(out[:13]))
 print(f"\nASK: Param 2 {qa_ok}/{len(QA)} vs baseline {qa_base}/{len(QA)}")
 print(f"ASK in app (with gates): correct {sum(1 for r in ans if r[5])}/{len(ans)}, wrong {sum(1 for r in ans if r[3]=='answer' and not r[5])}, "

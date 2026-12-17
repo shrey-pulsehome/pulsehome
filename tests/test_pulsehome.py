@@ -4,7 +4,7 @@ import os, sys, re, json, threading, datetime, hashlib
 import numpy as np
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 import brain as B
 
 CONCEPTS = [r"pressure|\bbp\b|hypertension|रक्तचाप|रक्तदाब", r"sugar|diabetes|मधुमेह|शुगर", r"dizz|chakkar|चक्कर",
@@ -241,7 +241,7 @@ def test_embed_validation(monkeypatch, capsys):
 
 def B_real_embed():
     import importlib.util
-    spec = importlib.util.spec_from_file_location("brain_real", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brain.py"))
+    spec = importlib.util.spec_from_file_location("brain_real", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "brain.py"))
     mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
     mod.requests, mod.time = B.requests, B.time
     mod.EmbeddingError = B.EmbeddingError
