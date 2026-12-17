@@ -1,0 +1,8 @@
+.env
+*.db
+*.db.bak-*
+eval.db
+*.log
+__pycache__/
+.pytest_cache/
+.streamlit/secrets.toml
