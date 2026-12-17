@@ -1,11 +1,5 @@
 # 💊 PulseHome - Many doctors. One medicine list. Ask in your language.
 
-**BharatGen Embeddathon 2026 · Techfest, IIT Bombay · solo entry**
-**The only AI model inside the product: BharatGen Param 2 Embedding.** No LLM, chatbot, other embedding model, re-ranker,
-translation, OCR, speech or vision model. Nothing is generated: every answer shown is a line a doctor wrote.
-
-> ⚠️ **Fictional data • Prototype • Not for clinical use.** Demo content and default warning lines were written by the team.
-
 ## The problem
 An older adult in India often sees several doctors (cardiologist, diabetologist, GP) and each writes a separate prescription.
 Nobody sees the full list, so two medicines for the same purpose - or the same active ingredient inside a combination - can be
